@@ -102,6 +102,7 @@ Working With Dictionaries
 * Using Multi Dictionaries::    
 * Dictionary Naming::           
 * AWLI files::                  
+* Compiled Dictionaries Are Trusted Input::  
 
 Writing programs to use Aspell
 
@@ -1767,6 +1768,7 @@ on the language configuration.
 * Using Multi Dictionaries::    
 * Dictionary Naming::           
 * AWLI files::                  
+* Compiled Dictionaries Are Trusted Input::  
 @end menu
 
 @node Using aspell-import
@@ -1919,7 +1921,8 @@ type is generally different on 32 and 64-bit systems.  When a
 dictionary is loaded the endian order and compatibility of the hash
 function is checked.  Please do not distribute the compiled
 dictionaries unless you are only distributing them for a particular
-platform such as you would a binary.
+platform such as you would a binary.  @xref{Compiled Dictionaries
+Are Trusted Input}.
 
 Aspell is now also able to use special @code{multi} dictionaries.  for
 more information @ref{How Aspell Selects an Appropriate Dictionary}.
@@ -2177,6 +2180,53 @@ to @var{default} for now since there is only one speller module.
 
 Each @file{awli} file for an Aspell word list should then contain
 exactly one line which contains the full path of the main word list.
+
+@node Compiled Dictionaries Are Trusted Input
+@section Compiled Dictionaries Are Trusted Input
+
+A main word list is a compiled binary file rather than a text file.
+Aspell maps it into memory and then reads the words through the
+offsets, counts and tables that the file's own header supplies, so a
+word list that has been altered on purpose can make Aspell read memory
+that does not belong to it.  Compiled dictionaries are therefore
+treated as trusted input, much like the shared libraries a program
+loads: installing one is no safer than installing a binary from the
+same place, and Aspell is not written to load a word list that
+somebody may have tampered with.
+
+A few things are still checked while a word list is loaded: the format
+string at the start of the file, the endian order, the name of the
+language and of the soundslike, the compatibility of the hash
+function, and that the offsets in the header stay inside the block
+that was read.  Those checks are there so that a truncated download, a
+dictionary built for another platform, or one that does not match the
+installed language data is reported as an error instead of being used.
+They do not validate the rest of the file and they do not make a
+hostile word list safe to load.
+
+What this means in practice:
+
+@enumerate
+@item
+Get dictionaries from your operating system's packages, from
+@uref{http://aspell.net}, or build them yourself from the word list
+sources (@pxref{Creating an Individual Word List}).
+
+@item
+The @option{master} and @option{extra-dicts} options, @file{.multi}
+files and @file{.awli} files all name a word list that will be loaded,
+so they deserve the same care as the dictionary files themselves.
+
+@item
+Keep @option{dict-dir} and @option{word-list-path} pointing at
+directories that other users on the machine cannot write to, so nobody
+can leave a word list of their own in front of the real one.
+@end enumerate
+
+The text being checked is a different matter.  A document, a line fed
+to Aspell's pipe mode, or a string handed to the C API can come from
+anywhere, and Aspell is meant to cope with whatever it is given.
+Please report anything that goes wrong there (@pxref{Support}).
 
 @node Writing programs to use Aspell
 @chapter Writing programs to use Aspell
