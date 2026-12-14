@@ -111,7 +111,13 @@ namespace acommon {
       ++src;
       ++dest;
     }
-    if (src > begin + 1 && asc_isspace(src[-1])) {
+    // The loop above escapes every whitespace character except ' ', so
+    // that is the only one still written as a single raw byte here.
+    // Backing up over an already escaped character mangles it and
+    // spends three bytes on one character, overrunning the
+    // 2 * strlen(src) + 1 buffer callers allocate.
+    if (src > begin + 1 && src[-1] == ' '
+        && !(others && strchr(others, ' '))) {
       --dest;
       *dest++ = '\\';
       if (dest == end) return false;
