@@ -32,3 +32,12 @@ else
     exit 1
 fi
 
+# a value ending in an escaped character must survive a config dump
+ASPELL_CONF='add-variety \#\n' aspell config > tmp/res
+if cat tmp/res | fgrep -x 'add-variety \#\n'; then
+    echo "pass"
+else
+    echo "fail:"
+    cat tmp/res | fgrep add-variety
+    exit 1
+fi
