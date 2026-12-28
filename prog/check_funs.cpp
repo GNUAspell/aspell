@@ -647,12 +647,20 @@ static void print_truncate(FILE * out, const char * word, int width) {
     }
   }
   if (i == width-1) {
-    if (*word == '\0')
+    if (*word == '\0') {
       put(out,' ');
-    else if (word[len] == '\0')
-      put(out, word, len);
-    else
-      put(out,'$');
+    } else {
+      // len is the width of the previous character, so measure the
+      // one at the current position before looking past it
+      int n = mblen(word, MB_CUR_MAX);
+      len = n > 0 ? n : 1;
+      if (word[len] != '\0')
+        put(out,'$');
+      else if (n > 0)
+        put(out, word, len);
+      else
+        put(out,' ');
+    }
     ++i;
   }
   for (;i < width; ++i)
