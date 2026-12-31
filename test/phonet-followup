@@ -1,0 +1,45 @@
+#!/bin/sh
+# Regression candidate for an overlapping rule followed by a '<' rewrite.
+# Usage: phonet-followup /path/to/aspell [/path/to/data]
+set -eu
+aspell=$1
+shift
+testdir=$(mktemp -d)
+trap 'rm -rf "$testdir"' EXIT HUP INT TERM
+cat > "$testdir/zz.dat" <<'LANG'
+name zz
+charset iso-8859-1
+soundslike zz
+LANG
+run_case() {
+    followup=$1
+    priority=$2
+    expect=$3
+    shift 3
+    cat > "$testdir/zz_phonet.dat" <<RULES
+version 1.0
+followup $followup
+collapse_result 0
+AB3 X
+A<8 C
+BD5 Z
+B B
+CB$priority Y
+C9 C
+D D
+RULES
+    actual=$(printf 'ABD\n' | "$aspell" "$@" --lang=zz --encoding=utf-8 --dict-dir="$testdir" --local-data-dir="$testdir" soundslike)
+    # Compare the full TSV, with a real tab between input and result.
+    expected=$(printf 'ABD\t%s' "$expect")
+    if [ "$actual" != "$expected" ]; then
+        printf 'followup=%s priority=%s: expected %s, got %s\n' "$followup" "$priority" "$expected" "$actual" >&2
+        return 1
+    fi
+}
+# Optional remaining arguments are normal Aspell arguments such as --data-dir.
+run_case 1 6 CZ "$@"
+run_case 1 7 CZ "$@"
+run_case 1 8 YD "$@"
+run_case 1 9 YD "$@"
+run_case 0 6 XD "$@"
+printf 'phonet follow-up priority: passed\n'
