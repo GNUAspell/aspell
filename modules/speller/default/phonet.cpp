@@ -199,6 +199,9 @@ namespace aspeller {
     /**            otherwise:  error            **/
 
     int  i,j,k=0,n,p,z;
+    int rewrite_priority = 0;
+    bool followup_vetoed = false;
+    bool rewrite_after_veto = false;
     int  k0,n0,p0=-333,z0;
     if (len == -1) len = strlen(inword);
     VARARRAY(char, word, len + 1);
@@ -279,6 +282,13 @@ namespace aspeller {
                   &&  parms.lang->is_alpha(word[i-1])
                   && (! parms.lang->is_alpha(word[i+k0]) ))) 
           {
+            // Experimental scope: preserve priority for a rewrite reached
+            // after an overlapping rule vetoed an earlier candidate.
+            if (z && rewrite_after_veto && p < rewrite_priority) {
+              n += 2;
+              continue;
+            }
+
             /**  search for followup rules, if:     **/
             /**  parms.followup and k > 1  and  NO '-' in searchstring **/
             c0 = word[i+k-1];
@@ -356,6 +366,7 @@ namespace aspeller {
               } /**  End of "while (parms.rules[n0][0] == c0)"  **/
 
               if (p0 >= p  && parms.rules[n0][0] == c0) {
+                followup_vetoed = true;
                 #ifdef PHONET_TRACE
                     trace_info ("\n> Rule No.", n,"",parms);
                     trace_info ("\n> not used because of follow-up",
@@ -381,6 +392,8 @@ namespace aspeller {
               }
               z0 = 1;
               z = 1;
+              rewrite_priority = p;
+              rewrite_after_veto = followup_vetoed;
               k0 = 0;
               while (*s != '\0'  &&  word[i+k0] != '\0') {
                 word[i+k0] = *s;
@@ -396,6 +409,8 @@ namespace aspeller {
             else { /** no '<' rule used **/
               i += k - 1;
               z = 0;
+              followup_vetoed = false;
+              rewrite_after_veto = false;
               while (*s != '\0'
                      &&  *(s+1) != '\0'  &&  j < len) {
                 if (j == 0  ||  target[j-1] != *s) {
@@ -437,6 +452,8 @@ namespace aspeller {
 
         i++;
         z = 0;
+        followup_vetoed = false;
+        rewrite_after_veto = false;
 	k=0;
       }
     }  /**  end of   while ((c = word[i]) != '\0')  **/
